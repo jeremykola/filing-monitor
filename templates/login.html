@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Filing Monitor – Login</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0f1117; color: #e0e0e0; display: flex; align-items: center; justify-content: center; height: 100vh; }
+  .box { background: #1a1d27; border: 1px solid #2a2d3e; border-radius: 10px; padding: 40px; width: 320px; }
+  h1 { font-size: 1.2rem; margin-bottom: 24px; color: #fff; }
+  input { width: 100%; background: #0f1117; border: 1px solid #2a2d3e; color: #e0e0e0; padding: 10px 14px; border-radius: 6px; font-size: 1rem; margin-bottom: 12px; }
+  button { width: 100%; background: #3b82f6; color: #fff; border: none; padding: 10px; border-radius: 6px; font-size: 1rem; cursor: pointer; }
+  button:hover { background: #2563eb; }
+  .error { color: #f87171; font-size: 0.85rem; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>Filing Monitor</h1>
+  <form method="POST">
+    <input type="password" name="password" placeholder="Passwort" autofocus>
+    {% if error %}<div class="error">{{ error }}</div>{% endif %}
+    <button type="submit">Einloggen</button>
+  </form>
+</div>
+</body>
+</html>

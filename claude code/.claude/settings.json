@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pip install *)",
+      "Bash(pip3 install *)",
+      "Bash(sudo apt-get update*)",
+      "Bash(sudo apt-get install *)",
+      "Bash(mkdir *)",
+      "Bash(source *)"
+    ]
+  }
+}

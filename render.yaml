@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: filing-monitor
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app
+    envVars:
+      - key: APP_PASSWORD
+        value: 123Ei456Sex!
+      - key: SECRET_KEY
+        value: filingmonitor-secret-key-2024
