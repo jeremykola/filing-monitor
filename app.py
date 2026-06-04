@@ -16,6 +16,7 @@ COMPANIES = [
     {"name": "Autopartner", "ticker": "APR", "exchange": "WSE", "market": "Poland"},
     {"name": "Bango", "ticker": "BGO", "exchange": "AIM", "market": "UK"},
     {"name": "Ashtead Technology", "ticker": "AT", "exchange": "AIM", "market": "UK"},
+    {"name": "M-UP Holdings", "ticker": "3441", "exchange": "TSE", "market": "Japan"},
 ]
 
 def logged_in():

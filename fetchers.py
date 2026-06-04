@@ -30,11 +30,51 @@ def fetch_filings(company):
             return fetch_investegate(ticker, name, 'BGO', 'AIM')
         elif ticker == 'AT':
             return fetch_ashtead(name)
+        elif ticker == '3441':
+            return fetch_mup(name)
         else:
             return []
     except Exception as e:
         return [{"company": name, "exchange": exchange, "ticker": ticker,
                  "title": f"Fehler beim Laden: {e}", "date": "", "url": "#"}]
+
+def fetch_mup(name):
+    url = 'https://m-upholdings.co.jp/ir_financer/news/'
+    r = requests.get(url, headers=HEADERS, timeout=15)
+    soup = BeautifulSoup(r.text, 'html.parser')
+    filings = []
+    seen = set()
+    for a in soup.find_all('a', href=True):
+        href = a['href']
+        if '/news/pdf/' not in href:
+            continue
+        if not href.startswith('http'):
+            href = 'https://m-upholdings.co.jp' + href
+        if href in seen:
+            continue
+        seen.add(href)
+        title = a.get_text(strip=True)
+        if not title:
+            title = href.split('/')[-1].replace('.pdf', '')
+        # date from filename prefix YYYYMMDD
+        m = re.search(r'/(\d{8})_', href)
+        if m:
+            try:
+                dt = datetime.strptime(m.group(1), '%Y%m%d')
+                date_str = dt.strftime('%Y-%m-%d')
+            except ValueError:
+                date_str = ''
+        else:
+            date_str = ''
+        filings.append({
+            "company": name,
+            "exchange": "TSE",
+            "ticker": "3441",
+            "title": title,
+            "date": date_str,
+            "url": href,
+        })
+    return filings
 
 def fetch_ashtead(name):
     filings = []
