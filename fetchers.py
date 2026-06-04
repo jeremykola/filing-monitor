@@ -2,6 +2,7 @@ import re
 import requests
 from bs4 import BeautifulSoup
 from datetime import datetime, timezone, timedelta
+from urllib.parse import urljoin
 
 AEST = timezone(timedelta(hours=10))
 
@@ -387,3 +388,135 @@ def fetch_asx(ticker, name):
             "url": pdf_url,
         })
     return filings
+
+def _find_date_near(tag):
+    DATE_PATTERNS = [
+        (r'(\d{4})-(\d{2})-(\d{2})', '%Y-%m-%d'),
+        (r'(\d{2})\.(\d{2})\.(\d{4})', '%d.%m.%Y'),
+        (r'(\d{1,2})/(\d{1,2})/(\d{4})', '%d/%m/%Y'),
+        (r'(\d{8})', '%Y%m%d'),
+    ]
+    MONTHS = r'(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|January|February|March|April|June|July|August|September|October|November|December)'
+    for parent in [tag.parent, tag.find_parent('tr'), tag.find_parent('li'), tag.find_parent('div')]:
+        if not parent:
+            continue
+        text = parent.get_text(' ', strip=True)
+        m = re.search(rf'(\d{{1,2}})\s+{MONTHS}\s+(\d{{4}})', text)
+        if m:
+            try:
+                return datetime.strptime(f"{m.group(1)} {m.group(2)[:3]} {m.group(3)}", '%d %b %Y').strftime('%Y-%m-%d')
+            except ValueError:
+                pass
+        m = re.search(rf'{MONTHS}\s+(\d{{1,2}}),?\s+(\d{{4}})', text)
+        if m:
+            try:
+                return datetime.strptime(f"{m.group(1)[:3]} {m.group(2)} {m.group(3)}", '%b %d %Y').strftime('%Y-%m-%d')
+            except ValueError:
+                pass
+        for pattern, fmt in DATE_PATTERNS:
+            m = re.search(pattern, text)
+            if m:
+                try:
+                    return datetime.strptime(m.group(0), fmt).strftime('%Y-%m-%d')
+                except ValueError:
+                    pass
+    return ''
+
+def fetch_sgx_infotech_api(name, ticker):
+    """Uses Info-Tech's internal CRM API that pulls from SGX."""
+    try:
+        r = requests.post(
+            'https://infocrmservice.azurewebsites.net/api/SGXAnnouncement/GetSGXAnnouncementData',
+            headers={'Content-Type': 'application/json', 'Referer': 'https://www.info-tech.com.sg/'},
+            json={}, timeout=15
+        )
+        data = r.json()
+    except Exception:
+        return []
+    filings = []
+    for item in data:
+        fname = item.get('FileName', '')
+        ann_id = fname.split('_')[-1] if '_' in fname else ''
+        url = f'https://links.sgx.com/1.0.0/corporate-announcements/{ann_id}' if ann_id else '#'
+        raw_dt = item.get('BroadcastDateTime', '')
+        try:
+            date_str = datetime.strptime(raw_dt[:10], '%Y-%m-%d').strftime('%Y-%m-%d')
+        except Exception:
+            date_str = ''
+        title = item.get('AnnouncementSubTitle') or item.get('AnnouncementTitle') or '—'
+        filings.append({
+            "company": name, "exchange": "SGX", "ticker": ticker,
+            "title": title, "date": date_str, "url": url,
+        })
+    return filings
+
+def _fetch_html_with_browser(url):
+    try:
+        from playwright.sync_api import sync_playwright
+        with sync_playwright() as p:
+            browser = p.chromium.launch(args=['--no-sandbox', '--disable-dev-shm-usage'])
+            page = browser.new_page()
+            page.goto(url, timeout=30000, wait_until='networkidle')
+            html = page.content()
+            browser.close()
+        return html
+    except Exception:
+        return ''
+
+def _parse_filings_from_html(name, url, ticker, html):
+    soup = BeautifulSoup(html, 'html.parser')
+    filings = []
+    seen = set()
+    SKIP = ('twitter.com', 'facebook.com', 'linkedin.com', 'instagram.com',
+            'youtube.com', 'mailto:', 'tel:', 'javascript:')
+    for a in soup.find_all('a', href=True):
+        href = a['href']
+        if any(s in href for s in SKIP) or href.strip() == '#':
+            continue
+        href = urljoin(url, href)
+        if href in seen:
+            continue
+        is_pdf = href.lower().endswith('.pdf')
+        looks_like_filing = any(kw in href.lower() for kw in [
+            '/news/', '/announcement', '/filing', '/disclosure', '/ir/',
+            '/investor', '/release', '/regulatory', '/pdf/', '/document'])
+        if not (is_pdf or looks_like_filing):
+            continue
+        seen.add(href)
+        title = a.get_text(strip=True)
+        if not title or len(title) < 4:
+            title = href.split('/')[-1].replace('.pdf', '').replace('-', ' ').replace('_', ' ')
+        date_str = _find_date_near(a)
+        if not date_str:
+            m = re.search(r'/(\d{8})[_\-]', href)
+            if m:
+                try: date_str = datetime.strptime(m.group(1), '%Y%m%d').strftime('%Y-%m-%d')
+                except ValueError: pass
+        if not date_str:
+            m = re.search(r'/(\d{4})/(\d{2})/', href)
+            if m: date_str = f"{m.group(1)}-{m.group(2)}-01"
+        filings.append({"company": name, "exchange": "—", "ticker": ticker,
+                        "title": title, "date": date_str, "url": href})
+    filings.sort(key=lambda x: x.get('date', '') or '', reverse=True)
+    return filings[:40]
+
+def fetch_generic(name, url, ticker='WL'):
+    # Known special cases detected by URL
+    if 'info-tech.com.sg' in url:
+        return fetch_sgx_infotech_api(name, ticker)
+
+    # Try fast path first
+    try:
+        r = requests.get(url, headers=HEADERS, timeout=15)
+        filings = _parse_filings_from_html(name, url, ticker, r.text)
+    except Exception:
+        filings = []
+
+    # If too few results, the page is probably JS-rendered — use headless browser
+    if len(filings) < 3:
+        html = _fetch_html_with_browser(url)
+        if html:
+            filings = _parse_filings_from_html(name, url, ticker, html)
+
+    return filings
+

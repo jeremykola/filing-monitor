@@ -43,6 +43,23 @@ def index():
         return redirect(url_for('login'))
     return render_template('index.html', companies=COMPANIES)
 
+@app.route('/api/watchlist-filings', methods=['POST'])
+def get_watchlist_filings():
+    if not logged_in():
+        return jsonify({'error': 'unauthorized'}), 401
+    companies = request.get_json() or []
+    all_filings = []
+    for i, c in enumerate(companies):
+        name = c.get('name', 'Unbekannt')
+        url = c.get('url', '')
+        if not url:
+            continue
+        ticker = f'WL{i}'
+        filings = fetchers.fetch_generic(name, url, ticker)
+        all_filings.extend(filings)
+    all_filings.sort(key=lambda x: x.get('date', '') or '', reverse=True)
+    return jsonify(all_filings)
+
 @app.route('/api/filings')
 def get_all_filings():
     if not logged_in():

@@ -7,19 +7,84 @@
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0f1117; color: #e0e0e0; }
+
+  /* Header */
   header { background: #1a1d27; border-bottom: 1px solid #2a2d3e; padding: 16px 24px; display: flex; align-items: center; gap: 16px; }
   header h1 { font-size: 1.3rem; font-weight: 600; color: #fff; }
   header .subtitle { font-size: 0.85rem; color: #888; margin-top: 2px; }
-  #refresh-btn { margin-left: auto; background: #3b82f6; color: #fff; border: none; padding: 8px 18px; border-radius: 6px; cursor: pointer; font-size: 0.9rem; }
+  .header-btns { margin-left: auto; display: flex; gap: 8px; }
+  .hbtn { border: none; padding: 8px 18px; border-radius: 6px; cursor: pointer; font-size: 0.9rem; }
+  #refresh-btn { background: #3b82f6; color: #fff; }
   #refresh-btn:hover { background: #2563eb; }
   #refresh-btn:disabled { background: #4b5563; cursor: not-allowed; }
-  .filters { padding: 10px 24px; background: #1a1d27; border-bottom: 1px solid #2a2d3e; display: flex; gap: 6px; flex-wrap: wrap; }
+  #manage-btn, #add-btn { background: #2a2d3e; border: 1px solid #3a3d4e; color: #ccc; }
+  #manage-btn:hover, #add-btn:hover { background: #3a3d4e; color: #fff; }
+  #manage-btn.open, #add-btn.open { background: #374151; border-color: #6b7280; color: #fff; }
+
+  /* Panels (Manage + Add) */
+  .panel { display: none; background: #1a1d27; border-bottom: 1px solid #2a2d3e; padding: 18px 24px; }
+  .panel.open { display: block; }
+  .panel-title { font-size: 0.78rem; color: #666; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 14px; }
+
+  /* Manage panel */
+  .manage-section { margin-bottom: 14px; }
+  .manage-section-label { font-size: 0.75rem; color: #555; margin-bottom: 8px; }
+  .manage-section-label.active-label { color: #22c55e; }
+  .manage-section-label.paused-label { color: #6b7280; }
+  .manage-grid { display: flex; flex-wrap: wrap; gap: 7px; }
+  .manage-item { display: flex; align-items: center; gap: 8px; background: #0f1117; border: 1px solid #2a2d3e; border-radius: 6px; padding: 6px 11px; }
+  .manage-item span { font-size: 0.83rem; color: #ccc; }
+  .manage-item.paused span { color: #555; }
+  .toggle-btn { border: none; color: #fff; padding: 3px 9px; border-radius: 4px; font-size: 0.72rem; cursor: pointer; white-space: nowrap; }
+  .toggle-btn.pause  { background: #374151; }
+  .toggle-btn.pause:hover  { background: #ef4444; }
+  .toggle-btn.resume { background: #22c55e; }
+  .toggle-btn.resume:hover { background: #16a34a; }
+  .remove-btn { background: none; border: none; color: #4b5563; cursor: pointer; font-size: 0.85rem; padding: 0 2px; line-height: 1; }
+  .remove-btn:hover { color: #f87171; }
+  .no-paused { font-size: 0.8rem; color: #374151; font-style: italic; }
+
+  /* Add panel */
+  .add-form { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+  .add-form label { display: block; font-size: 0.75rem; color: #666; margin-bottom: 4px; }
+  .add-form input { background: #0f1117; border: 1px solid #2a2d3e; color: #e0e0e0; padding: 8px 12px; border-radius: 6px; font-size: 0.85rem; }
+  .add-form input:focus { outline: none; border-color: #3b82f6; }
+  #add-name { width: 180px; }
+  #add-url  { width: 340px; }
+  .dest-toggle { display: flex; gap: 6px; }
+  .dest-btn { background: #0f1117; border: 1px solid #2a2d3e; color: #888; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-size: 0.83rem; }
+  .dest-btn.active { background: #1e3a5f; border-color: #3b82f6; color: #93c5fd; }
+  .add-submit { background: #3b82f6; color: #fff; border: none; padding: 8px 18px; border-radius: 6px; cursor: pointer; font-size: 0.85rem; white-space: nowrap; }
+  .add-submit:hover { background: #2563eb; }
+  #add-feedback { font-size: 0.8rem; margin-top: 8px; color: #888; }
+
+  /* Tabs */
+  .tabs { display: flex; background: #1a1d27; border-bottom: 1px solid #2a2d3e; padding: 0 24px; }
+  .tab-btn { background: none; border: none; border-bottom: 2px solid transparent; color: #888; padding: 12px 20px; cursor: pointer; font-size: 0.9rem; margin-bottom: -1px; }
+  .tab-btn:hover { color: #ccc; }
+  .tab-btn.active { color: #fff; border-bottom-color: #3b82f6; }
+  .tab-section { display: none; }
+  .tab-section.active { display: block; }
+
+  /* Filters */
+  .filters { padding: 10px 24px; background: #1a1d27; border-bottom: 1px solid #2a2d3e; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
   .filter-btn { background: #2a2d3e; border: 1px solid #3a3d4e; color: #ccc; padding: 4px 12px; border-radius: 20px; cursor: pointer; font-size: 0.78rem; }
   .filter-btn.active { background: #3b82f6; border-color: #3b82f6; color: #fff; }
-  #status { padding: 10px 24px; font-size: 0.83rem; color: #888; min-height: 36px; display: flex; align-items: center; gap: 8px; }
+
+  /* Watchlist tags */
+  .wl-tags-bar { padding: 8px 24px; background: #0f1117; border-bottom: 1px solid #2a2d3e; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; min-height: 38px; }
+  .wl-tag { background: #1a1d27; border: 1px solid #2a2d3e; border-radius: 20px; padding: 3px 6px 3px 11px; font-size: 0.78rem; color: #ccc; display: flex; align-items: center; gap: 5px; }
+  .wl-tag button { background: none; border: none; color: #555; cursor: pointer; font-size: 0.85rem; line-height: 1; padding: 0 2px; }
+  .wl-tag button:hover { color: #f87171; }
+  .wl-empty-hint { font-size: 0.8rem; color: #374151; font-style: italic; }
+
+  /* Status */
+  .status-bar { padding: 10px 24px; font-size: 0.83rem; color: #888; min-height: 36px; display: flex; align-items: center; gap: 8px; }
   .spinner { width: 14px; height: 14px; border: 2px solid #444; border-top-color: #3b82f6; border-radius: 50%; animation: spin 0.7s linear infinite; flex-shrink: 0; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  #filings-list { padding: 12px 24px; max-width: 1200px; }
+
+  /* Filing cards */
+  .filings-list { padding: 12px 24px; max-width: 1200px; }
   .filing-card { background: #1a1d27; border: 1px solid #2a2d3e; border-radius: 7px; padding: 11px 14px; margin-bottom: 8px; display: flex; align-items: center; gap: 12px; }
   .filing-card:hover { border-color: #4b5563; }
   .exchange-badge { font-size: 0.68rem; font-weight: 700; padding: 3px 7px; border-radius: 4px; min-width: 70px; text-align: center; flex-shrink: 0; }
@@ -30,6 +95,7 @@
   .badge-ENXTBR   { background: #1e3a5f; color: #93c5fd; }
   .badge-WSE      { background: #3b1f5e; color: #d8b4fe; }
   .badge-AIM      { background: #1a3a2a; color: #86efac; }
+  .badge-—        { background: #1f2937; color: #9ca3af; }
   .company-name { font-size: 0.73rem; color: #777; flex-shrink: 0; min-width: 130px; }
   .filing-title { flex: 1; font-size: 0.88rem; color: #d0d0d0; line-height: 1.4; }
   .filing-date { font-size: 0.8rem; color: #666; flex-shrink: 0; min-width: 90px; text-align: right; }
@@ -45,34 +111,236 @@
 <header>
   <div>
     <h1>Filing Monitor</h1>
-    <div class="subtitle">{{ companies|length }} Unternehmen · Offizielle Filings</div>
+    <div class="subtitle" id="header-subtitle">Offizielle Filings</div>
   </div>
-  <button id="refresh-btn" onclick="loadFilings()">Aktualisieren</button>
+  <div class="header-btns">
+    <button class="hbtn" id="manage-btn" onclick="togglePanel('manage')">Verwalten</button>
+    <button class="hbtn" id="add-btn"    onclick="togglePanel('add')">+ Hinzufügen</button>
+    <button class="hbtn" id="refresh-btn" onclick="refreshCurrent()">Aktualisieren</button>
+  </div>
 </header>
 
-<div class="filters">
-  <button class="filter-btn active" onclick="filterBy('all', this)">Alle</button>
-  {% for c in companies %}
-  <button class="filter-btn" onclick="filterBy('{{ c.ticker }}', this)">{{ c.name }}</button>
-  {% endfor %}
+<!-- Manage Panel -->
+<div class="panel" id="manage-panel">
+  <div class="panel-title">Unternehmen verwalten</div>
+  <div id="manage-content"></div>
 </div>
 
-<div id="status"></div>
-<div id="filings-list"></div>
+<!-- Add Panel -->
+<div class="panel" id="add-panel">
+  <div class="panel-title">Neues Unternehmen hinzufügen</div>
+  <div class="add-form">
+    <div>
+      <label>Unternehmensname</label>
+      <input id="add-name" placeholder="z.B. Taste Gourmet">
+    </div>
+    <div style="flex:1;min-width:240px">
+      <label>IR-Seiten URL</label>
+      <input id="add-url" style="width:100%" placeholder="https://firma.com/investors/news/">
+    </div>
+    <div>
+      <label>Hinzufügen zu</label>
+      <div class="dest-toggle">
+        <button class="dest-btn active" id="dest-portfolio" onclick="setDest('portfolio')">Portfolio</button>
+        <button class="dest-btn" id="dest-watchlist" onclick="setDest('watchlist')">Watchlist</button>
+      </div>
+    </div>
+    <button class="add-submit" onclick="addCompany()">Hinzufügen</button>
+  </div>
+  <div id="add-feedback"></div>
+</div>
+
+<!-- Tabs -->
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('portfolio', this)">Portfolio</button>
+  <button class="tab-btn" onclick="switchTab('watchlist', this)">Watchlist</button>
+</div>
+
+<!-- Portfolio Tab -->
+<div id="tab-portfolio" class="tab-section active">
+  <div class="filters" id="filter-bar">
+    <button class="filter-btn active" onclick="filterBy('all', this)">Alle</button>
+    {% for c in companies %}
+    <button class="filter-btn" data-ticker="{{ c.ticker }}" onclick="filterBy('{{ c.ticker }}', this)">{{ c.name }}</button>
+    {% endfor %}
+  </div>
+  <div class="status-bar" id="portfolio-status"></div>
+  <div class="filings-list" id="filings-list"></div>
+</div>
+
+<!-- Watchlist Tab -->
+<div id="tab-watchlist" class="tab-section">
+  <div class="wl-tags-bar" id="wl-tags"></div>
+  <div class="status-bar" id="wl-status"></div>
+  <div class="filings-list" id="wl-filings-list"></div>
+</div>
 
 <script>
-let allFilings = [];
-let activeFilter = 'all';
+// Hardcoded portfolio companies from server
+const HARDCODED = {{ companies | tojson }};
+
+// ── LocalStorage helpers ────────────────────────────────────
+const CP_KEY = 'portfolio_custom';
+const WL_KEY = 'watchlist_companies';
+
+function getList(key) { try { return JSON.parse(localStorage.getItem(key)) || []; } catch { return []; } }
+function saveList(key, list) { localStorage.setItem(key, JSON.stringify(list)); }
+
+function getCustomPortfolio() { return getList(CP_KEY); }
+function getWatchlist()       { return getList(WL_KEY); }
+
+// All portfolio companies (hardcoded + custom)
+function allPortfolioCompanies() { return [...HARDCODED, ...getCustomPortfolio()]; }
+
+// ── State ───────────────────────────────────────────────────
+let portfolioFilings = [];
+let wlFilings        = [];
+let activeFilter     = 'all';
+let currentTab       = 'portfolio';
+let addDest          = 'portfolio';
+
+// ── Panel toggle ────────────────────────────────────────────
+function togglePanel(name) {
+  ['manage', 'add'].forEach(p => {
+    const panel = document.getElementById(p + '-panel');
+    const btn   = document.getElementById(p + '-btn');
+    if (p === name) {
+      const opening = !panel.classList.contains('open');
+      panel.classList.toggle('open', opening);
+      btn.classList.toggle('open', opening);
+      if (p === 'manage' && opening) renderManage();
+    } else {
+      panel.classList.remove('open');
+      btn.classList.remove('open');
+    }
+  });
+}
+
+// ── Tab switch ──────────────────────────────────────────────
+function switchTab(tab, btn) {
+  currentTab = tab;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.tab-section').forEach(s => s.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  if (tab === 'watchlist' && wlFilings.length === 0) loadWatchlistFilings();
+}
+
+function refreshCurrent() {
+  if (currentTab === 'portfolio') loadPortfolioFilings();
+  else loadWatchlistFilings();
+}
+
+// ── Archive ─────────────────────────────────────────────────
+function archiveKey(ticker) { return `archived:${ticker}`; }
+function isArchived(ticker)  { return localStorage.getItem(archiveKey(ticker)) === '1'; }
+
+function toggleArchive(ticker) {
+  if (isArchived(ticker)) localStorage.removeItem(archiveKey(ticker));
+  else {
+    localStorage.setItem(archiveKey(ticker), '1');
+    if (activeFilter === ticker) filterBy('all', document.querySelector('.filter-btn'));
+  }
+  renderManage();
+  renderFilterBar();
+  renderPortfolioFilings();
+}
+
+function removeCustomCompany(key, ticker) {
+  saveList(key, getList(key).filter(c => c.ticker !== ticker));
+  localStorage.removeItem(archiveKey(ticker));
+  renderManage();
+  renderFilterBar();
+  renderCustomFilterBtns();
+  if (key === CP_KEY) loadPortfolioFilings();
+  else { renderWlTags(); loadWatchlistFilings(); }
+}
+
+// ── Manage panel render ─────────────────────────────────────
+function manageItem(c, isCustom, listKey) {
+  const archived = isArchived(c.ticker);
+  const removeBtn = isCustom
+    ? `<button class="remove-btn" onclick="removeCustomCompany('${listKey}','${c.ticker}')" title="Entfernen">✕</button>`
+    : '';
+  if (archived) {
+    return `<div class="manage-item paused">
+      ${removeBtn}
+      <span>${c.name}</span>
+      <button class="toggle-btn resume" onclick="toggleArchive('${c.ticker}')">Aktivieren</button>
+    </div>`;
+  }
+  return `<div class="manage-item">
+    ${removeBtn}
+    <span>${c.name}</span>
+    <button class="toggle-btn pause" onclick="toggleArchive('${c.ticker}')">Pausieren</button>
+  </div>`;
+}
+
+function renderManage() {
+  const all = allPortfolioCompanies();
+  const active = all.filter(c => !isArchived(c.ticker));
+  const paused  = all.filter(c =>  isArchived(c.ticker));
+
+  let html = '';
+  html += `<div class="manage-section">
+    <div class="manage-section-label active-label">Aktiv (${active.length})</div>
+    <div class="manage-grid">`;
+  if (active.length) {
+    active.forEach(c => {
+      const isCustom = !!getCustomPortfolio().find(x => x.ticker === c.ticker);
+      html += manageItem(c, isCustom, CP_KEY);
+    });
+  } else {
+    html += '<span class="no-paused">Alle Unternehmen sind pausiert</span>';
+  }
+  html += `</div></div>`;
+
+  if (paused.length) {
+    html += `<div class="manage-section" style="margin-top:4px">
+      <div class="manage-section-label paused-label">Pausiert (${paused.length})</div>
+      <div class="manage-grid">`;
+    paused.forEach(c => {
+      const isCustom = !!getCustomPortfolio().find(x => x.ticker === c.ticker);
+      html += manageItem(c, isCustom, CP_KEY);
+    });
+    html += `</div></div>`;
+  }
+
+  document.getElementById('manage-content').innerHTML = html;
+}
+
+// ── Filter bar ──────────────────────────────────────────────
+function renderFilterBar() {
+  document.querySelectorAll('.filter-btn[data-ticker]').forEach(btn => {
+    btn.style.display = isArchived(btn.dataset.ticker) ? 'none' : '';
+  });
+}
+
+function renderCustomFilterBtns() {
+  document.querySelectorAll('.filter-btn[data-custom]').forEach(b => b.remove());
+  const bar = document.getElementById('filter-bar');
+  getCustomPortfolio().forEach(c => {
+    if (isArchived(c.ticker)) return;
+    const btn = document.createElement('button');
+    btn.className = 'filter-btn';
+    btn.dataset.ticker = c.ticker;
+    btn.dataset.custom = '1';
+    btn.textContent = c.name;
+    btn.onclick = () => filterBy(c.ticker, btn);
+    bar.appendChild(btn);
+  });
+}
 
 function filterBy(ticker, btn) {
   activeFilter = ticker;
   document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
-  renderFilings();
+  renderPortfolioFilings();
 }
 
+// ── Read / Unread ───────────────────────────────────────────
 function readKey(f) { return `read:${f.ticker}:${f.url}`; }
-function isRead(f) { return localStorage.getItem(readKey(f)) === '1'; }
+function isRead(f)  { return localStorage.getItem(readKey(f)) === '1'; }
 function toggleRead(key, card) {
   const val = localStorage.getItem(key) === '1' ? null : '1';
   val ? localStorage.setItem(key, '1') : localStorage.removeItem(key);
@@ -85,40 +353,150 @@ function markRead(key, card) {
   card.querySelector('.read-checkbox').checked = true;
 }
 
-function renderFilings() {
-  const list = document.getElementById('filings-list');
-  const data = activeFilter === 'all' ? allFilings : allFilings.filter(f => f.ticker === activeFilter);
-  if (!data.length) { list.innerHTML = '<div class="empty">Keine Daten gefunden</div>'; return; }
-  list.innerHTML = data.map(f => `
-    <div class="filing-card${isRead(f) ? ' read' : ''}">
-      <input type="checkbox" class="read-checkbox" ${isRead(f) ? 'checked' : ''} title="Gelesen" onchange="toggleRead('${readKey(f)}', this.closest('.filing-card'))">
-      <span class="exchange-badge badge-${f.exchange.replace(' ','-')}">${f.exchange}</span>
-      <span class="company-name">${f.company}</span>
-      <span class="filing-title">${f.title || '—'}</span>
-      <span class="filing-date">${f.date || ''}</span>
-      ${f.url && f.url !== '#' ? `<a class="link-btn" href="${f.url}" target="_blank" onclick="markRead('${readKey(f)}', this.closest('.filing-card'))">Öffnen →</a>` : ''}
-    </div>`).join('');
+// ── Filing card HTML ────────────────────────────────────────
+function filingCard(f) {
+  const key   = readKey(f);
+  const badge = (f.exchange || '—').replace(' ', '-');
+  return `<div class="filing-card${isRead(f) ? ' read' : ''}">
+    <input type="checkbox" class="read-checkbox" ${isRead(f) ? 'checked' : ''} title="Gelesen"
+      onchange="toggleRead('${key}', this.closest('.filing-card'))">
+    <span class="exchange-badge badge-${badge}">${f.exchange || '—'}</span>
+    <span class="company-name">${f.company}</span>
+    <span class="filing-title">${f.title || '—'}</span>
+    <span class="filing-date">${f.date || ''}</span>
+    ${f.url && f.url !== '#'
+      ? `<a class="link-btn" href="${f.url}" target="_blank"
+           onclick="markRead('${key}', this.closest('.filing-card'))">Öffnen →</a>`
+      : ''}
+  </div>`;
 }
 
-async function loadFilings() {
-  const btn = document.getElementById('refresh-btn');
-  const status = document.getElementById('status');
+// ── Portfolio load / render ─────────────────────────────────
+async function loadPortfolioFilings() {
+  const btn    = document.getElementById('refresh-btn');
+  const status = document.getElementById('portfolio-status');
   btn.disabled = true;
   status.innerHTML = '<div class="spinner"></div> Lade Filings...';
   document.getElementById('filings-list').innerHTML = '';
+
+  const custom = getCustomPortfolio();
   try {
-    const r = await fetch('/api/filings');
-    allFilings = await r.json();
-    status.textContent = `${allFilings.length} Filings geladen · Stand: ${new Date().toLocaleTimeString('de-DE')}`;
-    renderFilings();
-  } catch(e) {
-    status.textContent = 'Fehler: ' + e.message;
-  }
+    const [hardResp, customResp] = await Promise.all([
+      fetch('/api/filings'),
+      custom.length
+        ? fetch('/api/watchlist-filings', { method:'POST',
+            headers:{'Content-Type':'application/json'}, body: JSON.stringify(custom) })
+        : Promise.resolve(null)
+    ]);
+    const hard = await hardResp.json();
+    const cust = customResp ? await customResp.json() : [];
+    portfolioFilings = [...hard, ...cust].sort((a,b) => (b.date||'') > (a.date||'') ? 1 : -1);
+    status.textContent = `${portfolioFilings.length} Filings geladen · Stand: ${new Date().toLocaleTimeString('de-DE')}`;
+    renderPortfolioFilings();
+  } catch(e) { status.textContent = 'Fehler: ' + e.message; }
   btn.disabled = false;
 }
 
-loadFilings();
-setInterval(loadFilings, 30 * 60 * 1000);
+function renderPortfolioFilings() {
+  const list = document.getElementById('filings-list');
+  let data = portfolioFilings.filter(f => !isArchived(f.ticker));
+  if (activeFilter !== 'all') data = data.filter(f => f.ticker === activeFilter);
+  list.innerHTML = data.length ? data.map(filingCard).join('') : '<div class="empty">Keine Daten gefunden</div>';
+}
+
+// ── Watchlist load / render ─────────────────────────────────
+function renderWlTags() {
+  const list = getWatchlist();
+  const bar  = document.getElementById('wl-tags');
+  if (!list.length) {
+    bar.innerHTML = '<span class="wl-empty-hint">Noch keine Unternehmen — klicke "+ Hinzufügen" und wähle "Watchlist"</span>';
+    return;
+  }
+  bar.innerHTML = list.map(c => `
+    <div class="wl-tag">
+      <span>${c.name}</span>
+      <button onclick="removeCustomCompany('${WL_KEY}','${c.ticker}')" title="Entfernen">✕</button>
+    </div>`).join('');
+}
+
+async function loadWatchlistFilings() {
+  const list   = getWatchlist();
+  const btn    = document.getElementById('refresh-btn');
+  const status = document.getElementById('wl-status');
+  const el     = document.getElementById('wl-filings-list');
+  if (!list.length) { status.textContent = ''; el.innerHTML = ''; return; }
+  btn.disabled = true;
+  status.innerHTML = '<div class="spinner"></div> Lade Watchlist-Filings...';
+  el.innerHTML = '';
+  try {
+    const r = await fetch('/api/watchlist-filings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(list)
+    });
+    wlFilings = await r.json();
+    status.textContent = `${wlFilings.length} Filings geladen · Stand: ${new Date().toLocaleTimeString('de-DE')}`;
+    el.innerHTML = wlFilings.length
+      ? wlFilings.map(filingCard).join('')
+      : '<div class="empty">Keine Filings gefunden — prüfe ob die URL eine einfache IR-Seite ist</div>';
+  } catch(e) { status.textContent = 'Fehler: ' + e.message; }
+  btn.disabled = false;
+}
+
+// ── Add company ─────────────────────────────────────────────
+function setDest(dest) {
+  addDest = dest;
+  document.getElementById('dest-portfolio').classList.toggle('active', dest === 'portfolio');
+  document.getElementById('dest-watchlist').classList.toggle('active', dest === 'watchlist');
+}
+
+function addCompany() {
+  const name = document.getElementById('add-name').value.trim();
+  const url  = document.getElementById('add-url').value.trim();
+  const fb   = document.getElementById('add-feedback');
+  if (!name || !url) { fb.textContent = 'Bitte Name und URL eingeben.'; fb.style.color = '#f87171'; return; }
+
+  const ticker = (addDest === 'portfolio' ? 'CP_' : 'WL_') + Date.now();
+  const entry  = { name, url, ticker };
+  const key    = addDest === 'portfolio' ? CP_KEY : WL_KEY;
+  const list   = getList(key);
+  if (list.find(c => c.url === url)) {
+    fb.textContent = 'Diese URL ist bereits vorhanden.'; fb.style.color = '#f87171'; return;
+  }
+  list.push(entry);
+  saveList(key, list);
+
+  document.getElementById('add-name').value = '';
+  document.getElementById('add-url').value  = '';
+  fb.style.color = '#22c55e';
+  fb.textContent = `"${name}" wurde zur ${addDest === 'portfolio' ? 'Portfolio' : 'Watchlist'} hinzugefügt. Filings werden geladen...`;
+
+  if (addDest === 'portfolio') {
+    renderCustomFilterBtns();
+    loadPortfolioFilings();
+  } else {
+    renderWlTags();
+    loadWatchlistFilings();
+  }
+  renderManage();
+  setTimeout(() => { fb.textContent = ''; }, 4000);
+}
+
+// ── Init ────────────────────────────────────────────────────
+function updateSubtitle() {
+  const n = allPortfolioCompanies().filter(c => !isArchived(c.ticker)).length;
+  document.getElementById('header-subtitle').textContent = `${n} Portfolio-Unternehmen · Offizielle Filings`;
+}
+
+renderFilterBar();
+renderCustomFilterBtns();
+renderWlTags();
+updateSubtitle();
+loadPortfolioFilings();
+setInterval(() => {
+  loadPortfolioFilings();
+  if (currentTab === 'watchlist') loadWatchlistFilings();
+}, 30 * 60 * 1000);
 </script>
 </body>
 </html>

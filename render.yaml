@@ -2,7 +2,7 @@ services:
   - type: web
     name: filing-monitor
     runtime: python
-    buildCommand: pip install -r requirements.txt
+    buildCommand: pip install -r requirements.txt && playwright install chromium --with-deps
     startCommand: gunicorn app:app
     envVars:
       - key: APP_PASSWORD
